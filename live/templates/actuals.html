@@ -162,14 +162,22 @@ document.addEventListener('click', e => {
 </script>
 
 <script>
-// Click a column header to sort every card by that column; click again to reverse
-// (user 2026-10-09). Row ORDER only -- every value is still the server's. The choice
-// is kept in the tab and re-applied after each poll swaps the cards in.
+// Click a column header to sort THAT card by that column; click again to reverse (user 2026-10-09;
+// one card at a time since 2026-12-03: 'Can't we just sort in one single card?' -- it used to re-sort
+// every card on the page on each click). Row ORDER only -- every value is still the server's. Each
+// card's choice is kept in the tab under its expiry title and re-applied after a poll swaps the
+// cards in; a card never clicked is left in the server's order and costs nothing.
 (() => {
   const host = document.getElementById('actuals-live');
   if (!host) return;
-  let state = null;                       // {col, dir}
-  try { state = JSON.parse(sessionStorage.getItem('actualsSort') || 'null'); } catch (e) {}
+  let states = {};                        // {card title: {col, dir}}
+  try { states = JSON.parse(sessionStorage.getItem('actualsSortByCard') || '{}') || {}; } catch (e) {}
+  try { sessionStorage.removeItem('actualsSort'); } catch (e) {}   // the old page-wide choice
+  const cardKey = tb => {
+    const card = tb.closest('.week-card');
+    const t = card && card.querySelector('.week-title');
+    return t ? t.textContent.trim() : null;
+  };
   const key = td => {
     if (!td) return null;
     if (td.dataset.sort !== undefined) return td.dataset.sort.trim() || null;
@@ -178,41 +186,43 @@ document.addEventListener('click', e => {
     const m = t.replace(/[$,×]/g, '').match(/^[+-]?\d+(\.\d+)?/);
     return m ? parseFloat(m[0]) : t.toLowerCase();
   };
-  const apply = () => {
-    host.querySelectorAll('table.actuals-table').forEach(tb => {
-      tb.querySelectorAll('thead th').forEach((th, i) => {
-        th.style.cursor = 'pointer';
-        const old = th.querySelector('.sort-mark'); if (old) old.remove();
-        if (state && state.col === i) {
-          const s = document.createElement('span'); s.className = 'sort-mark';
-          s.textContent = state.dir > 0 ? ' ▲' : ' ▼'; th.appendChild(s);
-        }
-      });
-      if (!state) return;
-      const body = tb.tBodies[0]; if (!body) return;
-      // Sorting by Mark, P&L or pct keeps the closed rows at the bottom, in their own order; any
-      // other column sorts closed and open rows together (user 2026-11-13).
-      const hth = tb.tHead && tb.tHead.rows[0] && tb.tHead.rows[0].cells[state.col];
-      const hname = hth ? hth.textContent.replace(/[\u25b2\u25bc]/g, '').replace(/\s+/g, ' ').trim().toLowerCase() : '';
-      const closedLast = hname === 'mark' || hname === 'p&l' || hname === 'pct';
-      const rows = Array.from(body.rows).map((r, i) => ({ r, i, k: key(r.cells[state.col]),
-                                                          c: r.classList.contains('row-closed') ? 1 : 0 }));
-      rows.sort((a, b) => {
-        if (closedLast && a.c !== b.c) return a.c - b.c;                                        // closed rows last
-        if (a.k === null || b.k === null) return (a.k === null) - (b.k === null) || a.i - b.i;   // blanks last
-        const c = (typeof a.k === 'number' && typeof b.k === 'number') ? a.k - b.k : String(a.k).localeCompare(String(b.k));
-        return c * state.dir || a.i - b.i;
-      });
-      rows.forEach(x => body.appendChild(x.r));
+  const applyOne = tb => {
+    const state = states[cardKey(tb)] || null;
+    tb.querySelectorAll('thead th').forEach((th, i) => {
+      th.style.cursor = 'pointer';
+      const old = th.querySelector('.sort-mark'); if (old) old.remove();
+      if (state && state.col === i) {
+        const s = document.createElement('span'); s.className = 'sort-mark';
+        s.textContent = state.dir > 0 ? ' ▲' : ' ▼'; th.appendChild(s);
+      }
     });
+    if (!state) return;
+    const body = tb.tBodies[0]; if (!body) return;
+    // Sorting by Mark, P&L or pct keeps the closed rows at the bottom, in their own order; any
+    // other column sorts closed and open rows together (user 2026-11-13).
+    const hth = tb.tHead && tb.tHead.rows[0] && tb.tHead.rows[0].cells[state.col];
+    const hname = hth ? hth.textContent.replace(/[\u25b2\u25bc]/g, '').replace(/\s+/g, ' ').trim().toLowerCase() : '';
+    const closedLast = hname === 'mark' || hname === 'p&l' || hname === 'pct';
+    const rows = Array.from(body.rows).map((r, i) => ({ r, i, k: key(r.cells[state.col]),
+                                                        c: r.classList.contains('row-closed') ? 1 : 0 }));
+    rows.sort((a, b) => {
+      if (closedLast && a.c !== b.c) return a.c - b.c;                                        // closed rows last
+      if (a.k === null || b.k === null) return (a.k === null) - (b.k === null) || a.i - b.i;   // blanks last
+      const c = (typeof a.k === 'number' && typeof b.k === 'number') ? a.k - b.k : String(a.k).localeCompare(String(b.k));
+      return c * state.dir || a.i - b.i;
+    });
+    rows.forEach(x => body.appendChild(x.r));
   };
+  const apply = () => host.querySelectorAll('table.actuals-table').forEach(applyOne);
   host.addEventListener('click', e => {
     const th = e.target.closest('table.actuals-table thead th');
     if (!th) return;
-    const col = th.cellIndex;
-    state = (state && state.col === col) ? { col, dir: -state.dir } : { col, dir: 1 };
-    try { sessionStorage.setItem('actualsSort', JSON.stringify(state)); } catch (e) {}
-    apply();
+    const tb = th.closest('table.actuals-table');
+    const k = cardKey(tb); if (!k) return;
+    const col = th.cellIndex, cur = states[k];
+    states[k] = (cur && cur.col === col) ? { col, dir: -cur.dir } : { col, dir: 1 };
+    try { sessionStorage.setItem('actualsSortByCard', JSON.stringify(states)); } catch (e) {}
+    applyOne(tb);
   });
   window.actualsApplySort = apply;
   apply();
