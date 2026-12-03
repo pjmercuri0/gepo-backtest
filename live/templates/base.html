@@ -7,9 +7,20 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="{% if is_euro_profile %}GEPO Euro{% elif is_debit_site %}GEPO Debit{% else %}GEPO Live{% endif %}">
   <title>{% block title %}{% if is_euro_profile %}GEPO Euro{% elif is_debit_site %}GEPO Debit{% else %}GEPO Live{% endif %}{% endblock %}</title>
-  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.jpg') }}">
-  <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='apple-touch-icon.jpg') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% set app_icon = 'apple-touch-icon-debit.png' if is_debit_site else 'apple-touch-icon.jpg' %}
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename=app_icon, v='20261123-2') if is_debit_site else url_for('static', filename=app_icon) }}">
+  <link rel="icon" type="{{ 'image/png' if is_debit_site else 'image/jpeg' }}" href="{{ url_for('static', filename=app_icon, v='20261123-2') if is_debit_site else url_for('static', filename=app_icon) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261203-theme') }}">
+  <script>
+  // Light / dark switch (user 2026-12-03: 'My work computer can't render the black dark mode screen
+  // ... add a switch near the top right'). The choice is kept per browser in localStorage and applied
+  // here, before the first paint, so a light-mode page never flashes black. Dark is the default.
+  (function () {
+    var t = 'dark';
+    try { t = localStorage.getItem('gepo_theme') || 'dark'; } catch (e) {}
+    if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  })();
+  </script>
   <style>
     #page-content {
       will-change: transform;
@@ -29,6 +40,27 @@
 </head><body>
 
 <div id="ptr-indicator">↓ pull to refresh</div>
+
+<button type="button" id="theme-toggle" title="switch between light and dark mode" aria-label="switch between light and dark mode">light</button>
+<script>
+(function () {
+  var btn = document.getElementById('theme-toggle');
+  var meta = document.querySelector('meta[name="theme-color"]');
+  function paint() {
+    var light = document.documentElement.getAttribute('data-theme') === 'light';
+    btn.textContent = light ? '\u263E dark' : '\u2600 light';   // names the mode a click switches to
+    if (meta) meta.setAttribute('content', light ? '#f0f0f0' : '#0f0f0f');
+  }
+  btn.addEventListener('click', function () {
+    var light = document.documentElement.getAttribute('data-theme') === 'light';
+    if (light) document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', 'light');
+    try { localStorage.setItem('gepo_theme', light ? 'dark' : 'light'); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
 
 <div class="nav">
   <a href="{{ url_for('index') }}"    class="{% if request.endpoint == 'index'        %}active{% endif %}">live</a>

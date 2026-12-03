@@ -398,3 +398,21 @@ details.params-fold .params-row { margin-top: 10px; margin-bottom: 0; }
 .live-dot.ah-dot-assign { background: #e05252; }
 tr.ah-assign td { background: rgba(224, 82, 82, 0.16); border-bottom-color: rgba(224, 82, 82, 0.45); }
 tr.ah-assign td:first-child { box-shadow: inset 3px 0 0 #e05252; }
+
+/* Light mode (user 2026-12-03: 'My work computer can't render the black dark mode screen ... add a
+   switch near the top right that's light mode and dark mode toggle'). The site's colours are written
+   for a black page in several hundred places (this file, inline styles, the chart scripts), so light
+   mode flips the finished page instead of restating each one: invert turns black to white, and the
+   180deg hue turn puts green back to green and red back to red. Set on <html> only: a filter on the
+   root element does not re-anchor the fixed nav and content frames. The switch is #theme-toggle in
+   base.html; the choice lives in localStorage 'gepo_theme'. */
+html[data-theme="light"] { filter: invert(1) hue-rotate(180deg); }
+html[data-theme="light"] img { filter: invert(1) hue-rotate(180deg); }   /* pictures (the QR code) flipped back to true colours */
+#theme-toggle {
+  position: fixed; z-index: 60;
+  top: calc(10px + env(safe-area-inset-top, 0px)); right: 14px;
+  height: 28px; padding: 0 12px; border-radius: 14px;
+  background: #1a1a1a; color: #e0e0d8; border: 1px solid rgba(255,255,255,0.18);
+  font: inherit; font-size: 12px; line-height: 26px; white-space: nowrap; cursor: pointer;
+}
+#theme-toggle:hover { background: #2a2a2a; }
