@@ -17,12 +17,12 @@
         {# Same columns, same order as History (user 2026-10-15). #}
         <th>Actual</th>
         <th>Rank</th><th>Ticker</th>
-        <th>Spot</th><th>Strikes</th><th>Qty</th><th>{% if is_debit_site %}Debit ($/sh){% else %}Credit ($/sh){% endif %}</th><th>{% if is_debit_site %}Target / Max debit ($/sh){% else %}Min / Target ($/sh){% endif %}</th><th>{% if is_debit_site %}Max-Win ($/sh){% else %}Max-Loss ($/sh){% endif %}</th><th>Ratio</th><th class="gcol" style="text-align:right">GROUND (bps)</th>
+        <th>Spot</th><th>Strikes</th><th>Qty</th><th>{% if is_debit_site %}Debit ($/sh){% else %}Credit ($/sh){% endif %}</th><th>{% if is_debit_site %}Target / Max debit ($/sh){% else %}Min / Target ($/sh){% endif %}</th><th>{% if is_debit_site %}Max-Win ($/sh){% else %}Max-Loss ($/sh){% endif %}</th><th>Ratio</th><th class="gbar"></th><th class="gcol" style="text-align:right">GROUND (bps)</th>
         <th>Δ short</th><th>DTE</th>
         <th>Status</th><th>Mark</th><th style="text-align:right">P&amp;L</th>
       </tr></thead>
       <tbody>
-      {# GROUND bars as on Live: width = the row's GROUND over the table's max (user 2026-12-08). #}
+      {# GROUND bars as on Live, in their own column left of the number (user 2026-12-08: 'has to be in another column'): width = the row's GROUND over the table's max (user 2026-12-08). #}
       {% set _gmax = (scan.picks|map(attribute='GROUND')|select('number')|list + [0])|max %}
       {% for p in scan.picks %}
         {% set _pin = pin_open(p, (p.live.underlying_price if p.live and p.live.underlying_price else none), (p.outcome or p.expiry_close is not none)) %}
@@ -72,7 +72,8 @@
           <td>${{ "%.2f"|format(_other) }}</td>
           <td>{% if _mlx > 0 %}{{ "%.2f"|format((_mw / _mlx)|rd(2)) }}{% else %}—{% endif %}</td>
           {% endif %}
-          <td class="fw gcol" style="text-align:right"><span class="ground-bar"><span class="ground-bar-fill" style="width:{{ ([0, [100, 100.0 * (p.GROUND or 0) / _gmax]|min]|max)|round(1) if _gmax > 0 else 0 }}%"></span></span>{{ "%.2f"|format((p.GROUND * 10000)|rd(2)) if p.GROUND is not none else '—' }}</td>
+          <td class="gbar" data-sort="{{ (p.GROUND * 10000)|round(4) if p.GROUND is not none else '' }}"><span class="ground-bar"><span class="ground-bar-fill" style="width:{{ ([0, [100, 100.0 * (p.GROUND or 0) / _gmax]|min]|max)|round(1) if _gmax > 0 else 0 }}%"></span></span></td>
+          <td class="fw gcol" style="text-align:right">{{ "%.2f"|format((p.GROUND * 10000)|rd(2)) if p.GROUND is not none else '—' }}</td>
           <td>{{ "%.2f"|format(p.short_delta|rd(2)) if p.short_delta is not none else '—' }}</td>
           <td>{{ p.DTE if p.DTE is not none else '—' }}</td>
           <td>{% if p.outcome %}<span class="badge badge-{{ p.outcome }}">{{ p.outcome[0] }}</span>

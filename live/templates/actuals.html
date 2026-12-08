@@ -171,8 +171,8 @@ document.addEventListener('click', e => {
   const host = document.getElementById('actuals-live');
   if (!host) return;
   let states = {};                        // {card title: {col, dir}}
-  try { states = JSON.parse(sessionStorage.getItem('actualsSortByCard') || '{}') || {}; } catch (e) {}
-  try { sessionStorage.removeItem('actualsSort'); } catch (e) {}   // the old page-wide choice
+  try { states = JSON.parse(sessionStorage.getItem('actualsSortByCard2') || '{}') || {}; } catch (e) {}
+  try { sessionStorage.removeItem('actualsSort'); sessionStorage.removeItem('actualsSortByCard'); } catch (e) {}   // the old page-wide choice
   const cardKey = tb => {
     const card = tb.closest('.week-card');
     const t = card && card.querySelector('.week-title');
@@ -221,7 +221,7 @@ document.addEventListener('click', e => {
     const k = cardKey(tb); if (!k) return;
     const col = th.cellIndex, cur = states[k];
     states[k] = (cur && cur.col === col) ? { col, dir: -cur.dir } : { col, dir: 1 };
-    try { sessionStorage.setItem('actualsSortByCard', JSON.stringify(states)); } catch (e) {}
+    try { sessionStorage.setItem('actualsSortByCard2', JSON.stringify(states)); } catch (e) {}
     applyOne(tb);
   });
   window.actualsApplySort = apply;

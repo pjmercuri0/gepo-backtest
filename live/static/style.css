@@ -148,8 +148,11 @@ tr.assignment-risk td:first-child::before {
 
 /* Actuals: hide Ext presentation column; backend still calculates it for
    assignment-risk diagnostics and alerts. */
-.actuals-table th:nth-child(16),
-.actuals-table td:nth-child(16) { display: none; }
+.actuals-table th:nth-child(17),
+.actuals-table td:nth-child(17) { display: none; }
+/* GROUND bar column, Snap and Actuals: the bar sits in its own cell, tight against the number to its right */
+table th.gbar, table td.gbar { padding-right: 0; text-align: right; }
+table td.gbar .ground-bar { margin-right: 0; }
 
 /* ── Mobile breakpoints ─────────────────────────────────────────────── */
 @media (max-width: 700px) {
