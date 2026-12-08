@@ -57,6 +57,8 @@
         <th>Δ short</th><th>DTE</th><th>Status</th>{% if _dsite %}<th style="text-align:right">Mark</th><th>Ext</th><th style="text-align:right">P&amp;L</th><th style="text-align:right">pct</th>{% else %}<th>Mark</th><th>Ext</th><th style="text-align:right">P&amp;L</th>{% endif %}
       </tr></thead>
       <tbody>
+      {# GROUND bars as on Live: width = the row's GROUND over the card's max (user 2026-12-08). #}
+      {% set _gmax = (wk.rows|map(attribute='pick.GROUND')|select('number')|list + [0])|max %}
       {% for row in wk.rows %}
         {% set p = row.pick %}
         {% set outcome_row = row.outcome_row %}
@@ -196,7 +198,7 @@
               <span class="actual-shown" style="color:#7ec99a">({{ "%.2f"|format(ar) }})</span>
             {%- endif %}
           </td>
-          <td class="fw gcol" style="text-align:right">{% if p.GROUND is not none %}{{ "%.2f"|format((p.GROUND * 10000)|rd(2)) }}{% else %}—{% endif %}</td>
+          <td class="fw gcol" style="text-align:right"><span class="ground-bar"><span class="ground-bar-fill" style="width:{{ ([0, [100, 100.0 * (p.GROUND or 0) / _gmax]|min]|max)|round(1) if _gmax > 0 else 0 }}%"></span></span>{% if p.GROUND is not none %}{{ "%.2f"|format((p.GROUND * 10000)|rd(2)) }}{% else %}—{% endif %}</td>
           <td>{% if p.short_delta is defined and p.short_delta is not none %}{{ "%.2f"|format(p.short_delta|rd(2)) }}{% else %}—{% endif %}</td>
           <td>{{ p.DTE if p.DTE is not none else '—' }}</td>
           {% if row.closed %}
