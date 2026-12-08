@@ -2685,8 +2685,8 @@ def _fill_stats(rows: list[dict]) -> dict:
     number that decides the live selection basis: if fill/quoted runs under ~0.95 for a couple of
     weeks, the quote is inflated and LIVE_SELECTION_CREDIT should go back to "model".
 
-    Each ratio is a ratio of sums at 1x (user 2026-11-11: 'max win actual divided by max win model
-    1x'), given twice (user 2026-11-16: 'it doesnt really change much when i enter'): over the last
+    Each ratio is the simple average of the per-fill ratios, every fill counting the same (user
+    2026-12-08: 'I want simple averages it makes more sense'; a ratio of sums until then), given twice (user 2026-11-16: 'it doesnt really change much when i enter'): over the last
     FILL_STATS_RECENT fills entered, where one entry moves it, and over every fill. Each count is
     the number of fills that ratio is made of -- 26 of 168 rows carry no model credit.
     Quoted = the scan's own quote for a Snap + (whose quoted_credit is the booked credit), else the
@@ -2727,8 +2727,9 @@ def _fill_stats(rows: list[dict]) -> dict:
             pass
         tg = p.get("credit_targets") or {}
         if tg.get("min_credit") is not None and a < float(tg["min_credit"]): below += 1
-    _ratio = lambda pairs: round(sum(x for x, _ in pairs) / sum(m for _, m in pairs), 3) \
-        if pairs and sum(m for _, m in pairs) > 0 else None
+    def _ratio(pairs):
+        rs = [x / m for x, m in pairs if m > 0]
+        return round(sum(rs) / len(rs), 3) if rs else None
     k = FILL_STATS_RECENT
     return {"n_fills": n, "n_model": len(fm), "n_quoted": len(fq),
             "recent_n_model": min(k, len(fm)), "recent_n_quoted": min(k, len(fq)),
