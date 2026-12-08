@@ -2,6 +2,12 @@
    page can poll it (user 2026-10-14: "Snap needs to stay updated with quotes"). #}
 <div class="week-card">
   <div class="week-title">{{ d.date }}</div>
+  {# Γ bars, in their own column left of the number: width = the row's GROUND over the max of the whole
+     day, every scan on the card sharing one scale (user 2026-12-08: 'in snap the bars should be relative
+     to the whole day'). #}
+  {% set _g = namespace(mx=0) %}
+  {% for _sc in d.scans %}{% for _v in _sc.picks|map(attribute='GROUND')|select('number') %}{% if _v > _g.mx %}{% set _g.mx = _v %}{% endif %}{% endfor %}{% endfor %}
+  {% set _gmax = _g.mx %}
   {% for scan in d.scans|reverse %}
   <div style="margin-top:10px">
     <div class="week-sub">
@@ -22,8 +28,6 @@
         <th>Status</th><th>Mark</th><th style="text-align:right">P&amp;L</th>
       </tr></thead>
       <tbody>
-      {# GROUND bars as on Live, in their own column left of the number (user 2026-12-08: 'has to be in another column'): width = the row's GROUND over the table's max (user 2026-12-08). #}
-      {% set _gmax = (scan.picks|map(attribute='GROUND')|select('number')|list + [0])|max %}
       {% for p in scan.picks %}
         {% set _pin = pin_open(p, (p.live.underlying_price if p.live and p.live.underlying_price else none), (p.outcome or p.expiry_close is not none)) %}
         {# Shade (user 2026-10-07): an open pick is grey when its quote is below the model floor and white
