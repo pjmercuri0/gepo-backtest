@@ -10,7 +10,7 @@
   {% set app_icon = 'apple-touch-icon-debit.png' if is_debit_site else 'apple-touch-icon.jpg' %}
   <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename=app_icon, v='20261123-2') if is_debit_site else url_for('static', filename=app_icon) }}">
   <link rel="icon" type="{{ 'image/png' if is_debit_site else 'image/jpeg' }}" href="{{ url_for('static', filename=app_icon, v='20261123-2') if is_debit_site else url_for('static', filename=app_icon) }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-gbar') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-gbar2') }}">
   <script>
   // Light / dark switch (user 2026-12-03: 'My work computer can't render the black dark mode screen
   // ... add a switch near the top right'). The choice is kept per browser in localStorage and applied

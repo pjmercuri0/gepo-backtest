@@ -151,8 +151,11 @@ tr.assignment-risk td:first-child::before {
 .actuals-table th:nth-child(17),
 .actuals-table td:nth-child(17) { display: none; }
 /* GROUND bar column, Snap and Actuals: the bar sits in its own cell, tight against the number to its right */
-table th.gbar, table td.gbar { padding-right: 0; text-align: right; }
-table td.gbar .ground-bar { margin-right: 0; }
+table th.gbar, table td.gbar { padding-left: 2px; padding-right: 0; text-align: right; width: 1%; }
+table td.gbar .ground-bar { margin-right: 0; width: 46px; }
+/* tightened (user 2026-12-08: 'Tighten the bar and gamma columns'): both shrink to their content, the
+   number sits 6px off the bar and keeps 14px before the next column */
+table th.gbar + th.gcol, table td.gbar + td.gcol { padding-left: 6px; padding-right: 14px; width: 1%; }
 
 /* ── Mobile breakpoints ─────────────────────────────────────────────── */
 @media (max-width: 700px) {
