@@ -133,12 +133,8 @@ window.gepoPolled = () => { window.gepoLastOk = Date.now(); };
   const indicator = document.getElementById('ptr-indicator');
   const page      = document.getElementById('page-content');
 
-  // Prefetch the other page so commit-to-navigate is near-instant.
-  const currentPath = window.location.pathname;
-  const otherPath   = PAGES.find(p => p !== currentPath);
-  if (otherPath) {
-    fetch(otherPath, { credentials: 'same-origin' }).catch(() => {});
-  }
+  // No prefetch of a sibling tab (removed 2026-12-09): every page is served no-store, so the copy
+  // could never be reused, and each page load paid for a second full page (Live pulled all of Actuals).
 
   // DEFENSIVE: every page load starts with a clean transform on the
   // content container. Previously a slide-IN animation was attempted
