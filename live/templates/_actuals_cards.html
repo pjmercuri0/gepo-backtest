@@ -43,6 +43,16 @@
         &middot; realized ${{ '%+.0f'|format(wk.realized) }}, marked ${{ '%+.0f'|format(wk.unrealized) }}
       {% endif %}
     </div>
+    {# This card's own fill ratios, same three as the page header (user 2026-12-15). #}
+    {% set fs = wk.fill_stats %}
+    {% if fs and fs.n_fills %}
+    <div class="week-sub week-fills">
+      fills vs model: <strong>{{ fs.fill_over_model if fs.fill_over_model is not none else '—' }}×</strong> ({{ fs.n_model }})
+      {% if fs.n_mark %}&middot; fills vs mark: <strong>{{ fs.fill_over_mark if fs.fill_over_mark is not none else '—' }}×</strong> ({{ fs.n_mark }}){% endif %}
+      &middot; fills vs quoted: <strong>{{ fs.fill_over_quoted if fs.fill_over_quoted is not none else '—' }}×</strong> ({{ fs.n_quoted }})
+      &middot; {{ fs.n_fills }} fill{{ '' if fs.n_fills == 1 else 's' }}, {{ fs.below_min }} below min
+    </div>
+    {% endif %}
     {# A card of the credit book's rows on the debit site (the Sep-Oct history backfilled 2026-11-11, user:
        'same for actuals tab') keeps the credit site's columns: credit headers, Mark / Ext / P&L order.
        The debit layout applies only to a card holding debit rows. #}

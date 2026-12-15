@@ -2673,6 +2673,9 @@ def _actuals_weeks(rows: list[dict]) -> list[dict]:
         # was a share of the credit collected).
         wk["pct_of_risk"] = (round(100.0 * wk["total"] / wk["max_loss"], 1)
                              if wk["total"] is not None and wk["max_loss"] else None)
+        # The page header's fill ratios again, over this card's rows only (user 2026-12-15: 'I wanna
+        # see my fill stats on actuals for every week's card too for that week').
+        wk["fill_stats"] = _fill_stats(wk["rows"])
         out.append(wk)
     return sorted(out, key=lambda w: w["expiry"], reverse=True)
 
