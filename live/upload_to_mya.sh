@@ -123,6 +123,9 @@ echo "  → preserving Mya-side actuals..."
 python3 - <<'PYEOF'
 import json, os, subprocess
 from pathlib import Path
+import sys
+sys.path.insert(0, 'live')
+import actuals_merge
 host = os.environ['MYA_SSH_HOST']
 remote_base = os.environ.get('MYA_REMOTE_BASE', '/opt/vito/gepo-backtest/live')
 for _store_name in ('actuals.json', 'actuals_debit.json'):   # credit book and debit book (live/stores.py)
@@ -150,37 +153,7 @@ for _store_name in ('actuals.json', 'actuals_debit.json'):   # credit book and d
   else:
       local = empty()
 
-  merged = {'version': 1, 'trades': []}
-  # 2026-09-15: field-aware. The mini writes marks and settlement into a trade's
-  # pick (track_frozen / snapshot_picks.settle for kind "live"); Mya holds the
-  # user's inline fill edits. "Remote wins wholesale" threw the marks away on
-  # every upload. Now: local trade as the base, Mya's fill fields on top.
-  USER_KEYS = ('actual_credit', 'actual_max_loss', 'qty', 'closed')   # qty: contracts typed on the site (2026-11-02); closed: X -> Closed on the site (2026-11-05)
-  loc = {t.get('id'): t for t in (local.get('trades') or []) if t.get('id')}
-  rem = {t.get('id'): t for t in (remote.get('trades') or []) if t.get('id')}
-  by_id = {}
-  # 2026-10-14: ids X'd on the site are tombstoned in Mya's "deleted"; drop them from both
-  # sides, or the union re-adds every removed trade on the next upload.
-  # 2026-12-17: tombstones start on Mya, the local ones are copies. A trade Mya holds and no longer
-  # lists as deleted was added back after its X (NEE 80/81): the local copy's tombstone is stale.
-  deleted = set(remote.get('deleted') or []) | {d for d in (local.get('deleted') or []) if d not in rem}
-  for tid in list(loc) + [k for k in rem if k not in loc]:
-      if tid in deleted:
-          continue
-      if tid in loc and tid in rem:
-          t = dict(loc[tid])
-          for k in USER_KEYS:
-              if k in rem[tid]:
-                  t[k] = rem[tid][k]
-          by_id[tid] = t
-      else:
-          by_id[tid] = loc.get(tid) or rem.get(tid)
-  merged['trades'] = list(by_id.values())
-  if deleted:
-      merged['deleted'] = sorted(deleted)
-  updated = max([x for x in [local.get('updated_at'), remote.get('updated_at')] if x] or [''])
-  if updated:
-      merged['updated_at'] = updated
+  merged = actuals_merge.merge(local, remote)      # the rules live in live/actuals_merge.py
 
   if merged['trades'] or local_path.exists():
       tmp = local_path.with_suffix('.tmp')
@@ -254,6 +227,14 @@ for src in "${UPLOAD_FILES[@]}"; do
     "${RSYNC[@]}" --exclude 'health-*.json' "$src" "$dest" \
       && echo "  ✓ uploaded $src (excluding health alerts)" \
       || echo "  ✗ rsync failed for $src"
+    continue
+  fi
+  if [ "$src" = "live/actuals.json" ] || [ "$src" = "live/actuals_debit.json" ]; then
+    # Never copied over Mya's file: she merges ours into her current one under the site's lock, so a
+    # + tapped while the sync runs is kept (user 2026-12-17). On failure her file stays as it was.
+    $SSH_COMMAND "$MYA_SSH_HOST" "python3 '$MYA_REMOTE_BASE/actuals_merge.py' --into '$MYA_REMOTE_BASE/${src#live/}'" < "$src" \
+      && echo "  ✓ uploaded $src (merged on Mya)" \
+      || echo "  ✗ merge on Mya failed for $src"
     continue
   fi
   "${RSYNC[@]}" "$src" "$dest" \

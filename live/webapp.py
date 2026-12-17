@@ -53,6 +53,7 @@ IS_EURO_PROFILE = APP_PROFILE in {"euro", "gepo-euro", "gepo_euro"}
 # gepo-debit-ticker (user 2026-10-30): GEPO_SITE=debit renders the same payloads as parity debit
 # spreads, with its own Actuals store, marks and IBKR payload (live/stores.py).
 from live import stores as _stores
+from live import actuals_merge
 IS_DEBIT_SITE = _stores.is_debit_site()
 
 
@@ -3375,6 +3376,24 @@ def notifications_latest():
         abort(500)
     payload["_filename"] = files[0].name
     return jsonify(payload)
+
+
+@app.before_request
+def _actuals_lock():
+    """Every Actuals write holds the store's lock for the whole request, so neither the Mac's sync
+    (actuals_merge.merge_into) nor a second tap can save over it (user 2026-12-17)."""
+    if request.method in ("POST", "DELETE") and request.path.startswith("/api/actuals/"):
+        try:
+            g.actuals_lock = actuals_merge.lock(_actuals_path())
+        except TimeoutError:
+            return jsonify({"error": "Actuals is busy, try again"}), 503
+
+
+@app.teardown_request
+def _actuals_unlock(_exc=None):
+    f = g.pop("actuals_lock", None)
+    if f is not None:
+        f.close()
 
 
 @app.route("/api/frozen/<date>.json")
