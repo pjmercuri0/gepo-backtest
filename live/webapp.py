@@ -700,6 +700,10 @@ def _save_actual_from_source(source: dict, pick: dict, source_label: str, source
         trades.append(row)
         added = True
     store["trades"] = trades
+    # A re-add lifts the X's tombstone: NEE 80/81 X'd on 2026-12-16 and added back stayed on the
+    # "deleted" list, so every sync from the Mac removed it again (user 2026-12-17).
+    if trade_id in (store.get("deleted") or []):
+        store["deleted"] = [d for d in store["deleted"] if d != trade_id]
     store["updated_at"] = now
     _atomic_write_json(_actuals_path(), store)
     return row, added

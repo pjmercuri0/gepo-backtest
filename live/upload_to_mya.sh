@@ -161,7 +161,9 @@ for _store_name in ('actuals.json', 'actuals_debit.json'):   # credit book and d
   by_id = {}
   # 2026-10-14: ids X'd on the site are tombstoned in Mya's "deleted"; drop them from both
   # sides, or the union re-adds every removed trade on the next upload.
-  deleted = set(local.get('deleted') or []) | set(remote.get('deleted') or [])
+  # 2026-12-17: tombstones start on Mya, the local ones are copies. A trade Mya holds and no longer
+  # lists as deleted was added back after its X (NEE 80/81): the local copy's tombstone is stale.
+  deleted = set(remote.get('deleted') or []) | {d for d in (local.get('deleted') or []) if d not in rem}
   for tid in list(loc) + [k for k in rem if k not in loc]:
       if tid in deleted:
           continue
